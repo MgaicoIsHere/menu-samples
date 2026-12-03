@@ -1,0 +1,95 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لوحة مانشيز (تجريبي)</title><style>
+:root{--bg:#150c27;--c:#241743;--c2:#2f2058;--a:#ff8a1f;--g:#2ecc71;--r:#e74c3c;--b:#3498db}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,'Noto Sans Arabic',Tahoma,sans-serif;background:var(--bg);color:#fff;padding:12px 12px 90px;-webkit-tap-highlight-color:transparent}
+h1{font-size:19px;margin:0}button,select,input{font:inherit;border:0;border-radius:12px;padding:10px 12px;background:#fff;color:#111}button{cursor:pointer;font-weight:700}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.pill{background:var(--c2);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700}
+.tabs{display:flex;gap:6px;margin:8px 0;overflow-x:auto}.tabs button{background:var(--c);color:#fff;white-space:nowrap}.tabs button.on{background:var(--a);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.stat{background:var(--c);border-radius:14px;padding:8px 4px;text-align:center}.stat b{display:block;font-size:22px;color:var(--a)}.stat span{font-size:11px;opacity:.8}
+.o{background:var(--c);border-radius:16px;padding:12px;margin:10px 0;border-right:5px solid #666}.o.new{border-color:var(--r)}.o.preparing,.o.ready{border-color:var(--a)}.o.out,.o.hall{border-color:var(--b)}.o.done{border-color:var(--g)}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.id{font-weight:900;color:var(--a)}.st{font-size:12px;padding:3px 10px;border-radius:99px;background:#444}
+.tm{font-weight:800;font-variant-numeric:tabular-nums;background:#000a;border-radius:10px;padding:3px 10px}.tm.run{color:#ffd166}.tm.fin{color:var(--g)}
+pre{white-space:pre-wrap;margin:6px 0;font:inherit;color:#ddd;background:#0003;padding:8px;border-radius:10px}a{color:#ffb35c}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.acts button{flex:1;min-width:90px;color:#fff}.b1{background:var(--a)}.b2{background:var(--g)}.b3{background:var(--b)}.b4{background:#555}.b5{background:var(--r)}
+.box{background:var(--c);border-radius:14px;padding:10px;margin:8px 0}.row{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}.row input[type=text],.row input[type=number]{flex:1;min-width:80px}
+.it{background:var(--c);border-radius:12px;padding:8px;margin:6px 0}.it small{opacity:.7}.tg{background:#555;color:#fff;padding:8px 10px}.tg.on{background:var(--r)}.tg.on2{background:#7f8c8d}
+.sv{position:fixed;bottom:12px;left:12px;right:12px;background:var(--g);color:#fff;padding:14px;font-size:16px;box-shadow:0 4px 20px #0008;z-index:9}
+.msg{padding:20px;text-align:center;opacity:.8}.err{color:#ff8080}
+</style></head><body>
+<div class="bar"><h1>📋 لوحة مانشيز <span class="pill">تجريبي</span></h1><div><button id="snd" onclick="togSnd()" style="padding:8px 10px">🔕 صوت</button> <button onclick="refresh()" style="padding:8px 10px;background:var(--a);color:#fff">تحديث</button></div></div>
+<div class="tabs"><button id="t_o" class="on" onclick="tab('o')">الطلبات</button><button id="t_m" onclick="tab('m')">المنيو</button><button id="t_s" onclick="tab('s')">الموظفين</button></div>
+<div id="v"></div>
+<script>
+const API="https://script.google.com/macros/s/AKfycbxttGH4_dN1xg2fi83OJflvKG9CydrP4BgTg7VjjOJ-Kda8ScC9iYdhtRM_bhfdKQrDMQ/exec";
+function jp(q){return new Promise((res,rej)=>{const cb='_cb'+Math.random().toString(36).slice(2);const sc=document.createElement('script');const cl=()=>{clearTimeout(tm);delete window[cb];sc.remove()};const tm=setTimeout(()=>{cl();rej('timeout')},20000);window[cb]=d=>{cl();res(d)};sc.onerror=()=>{cl();rej('err')};sc.src=API+'?'+q+'&callback='+cb;document.head.appendChild(sc)})}
+async function GQ(q){try{const c=new AbortController();const tm=setTimeout(()=>c.abort(),10000);const r=await fetch(API+'?'+q,{signal:c.signal});clearTimeout(tm);return await r.json()}catch(e){return await jp(q)}}
+async function POSTJ(o){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)});return await r.json()}
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K=decodeURIComponent(location.hash.slice(1));
+const SL={new:'جديد',preparing:'بيتحضّر',ready:'جهز',out:'دليفري',hall:'الصالة',done:'اتسلّم',cancelled:'ملغي'};
+const AT={in:'اتحضر ✅',delivery:'طلع دليفري 🛵',floor:'نزل الصالة 🍽️',out:'انصرف 👋'};
+function T(x){const d=new Date(x);return isNaN(d)?null:d}
+function hm(x){const d=T(x);return d?d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):''}
+function dt(x){const d=T(x);return d?d.toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}
+function mm(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+
+const BASE=[{"c": "بيف برجر", "n": "جوسي لوسي", "a": "", "p": 159, "s": [{"n": "سنجل", "p": 159}, {"n": "دبل", "p": 229}]}, {"c": "بيف برجر", "n": "انجوس تكساس", "a": "", "p": 159, "s": [{"n": "سنجل", "p": 159}, {"n": "دبل", "p": 229}]}, {"c": "بيف برجر", "n": "أوريجينال", "a": "", "p": 129, "s": [{"n": "سنجل", "p": 129}, {"n": "دبل", "p": 199}]}, {"c": "بيف برجر", "n": "فاير هاوس", "a": "", "p": 159, "s": [{"n": "سنجل", "p": 159}, {"n": "دبل", "p": 229}]}, {"c": "بيف برجر", "n": "باربكيو مود", "a": "", "p": 159, "s": [{"n": "سنجل", "p": 159}, {"n": "دبل", "p": 229}]}, {"c": "بيف برجر", "n": "بيج مانشيز", "a": "", "p": 169, "s": [{"n": "سنجل", "p": 169}, {"n": "دبل", "p": 239}]}, {"c": "بيف برجر", "n": "بيبر تشاك", "a": "", "p": 159, "s": [{"n": "سنجل", "p": 159}, {"n": "دبل", "p": 229}]}, {"c": "بيف برجر", "n": "شامبنيون", "a": "", "p": 159, "s": [{"n": "سنجل", "p": 159}, {"n": "دبل", "p": 229}]}, {"c": "تشيكن برجر", "n": "نيويورك", "a": "", "p": 149, "s": [{"n": "سنجل", "p": 149}, {"n": "دبل", "p": 219}]}, {"c": "تشيكن برجر", "n": "شيكي ميكي", "a": "", "p": 159, "s": [{"n": "سنجل", "p": 159}, {"n": "دبل", "p": 229}]}, {"c": "تشيكن برجر", "n": "أوريجينال", "a": "", "p": 119, "s": [{"n": "سنجل", "p": 119}, {"n": "دبل", "p": 189}]}, {"c": "تشيكن برجر", "n": "رانشو", "a": "", "p": 159, "s": [{"n": "سنجل", "p": 159}, {"n": "دبل", "p": 229}]}, {"c": "تشيكن برجر", "n": "هولي مولي", "a": "", "p": 169, "s": [{"n": "سنجل", "p": 169}, {"n": "دبل", "p": 239}]}, {"c": "تشيكن برجر", "n": "كوريان كرانش", "a": "", "p": 149, "s": [{"n": "سنجل", "p": 149}, {"n": "دبل", "p": 219}]}, {"c": "تشيكن برجر", "n": "بيج بوس", "a": "", "p": 149, "s": [{"n": "سنجل", "p": 149}, {"n": "دبل", "p": 219}]}, {"c": "تشيكن برجر", "n": "فونجي", "a": "", "p": 149, "s": [{"n": "سنجل", "p": 149}, {"n": "دبل", "p": 219}]}, {"c": "كريب", "n": "كريب بطاطس", "a": "", "p": 59, "s": null}, {"c": "كريب", "n": "كريب ميكس جبن", "a": "", "p": 89, "s": null}, {"c": "كريب", "n": "كريب خضروات", "a": "", "p": 59, "s": null}, {"c": "كريب", "n": "كريب زنجر (حار / بارد)", "a": "", "p": 129, "s": null}, {"c": "كريب", "n": "كريب بانيه", "a": "", "p": 119, "s": null}, {"c": "كريب", "n": "كريب تشيكن رانش", "a": "", "p": 149, "s": null}, {"c": "كريب", "n": "كريب شيش طاووق", "a": "", "p": 139, "s": null}, {"c": "كريب", "n": "كريب ميكس فراخ", "a": "", "p": 159, "s": null}, {"c": "كريب", "n": "كريب سوبر كرانشي", "a": "", "p": 159, "s": null}, {"c": "كريب", "n": "كريب فاهيتا", "a": "", "p": 139, "s": null}, {"c": "كريب", "n": "كريب تشيكن مشروم", "a": "", "p": 149, "s": null}, {"c": "كريب", "n": "كريب تشيكن مكسيكانو", "a": "", "p": 139, "s": null}, {"c": "كريب", "n": "كريب هوت دوج", "a": "", "p": 119, "s": null}, {"c": "كريب", "n": "كريب سجق", "a": "", "p": 119, "s": null}, {"c": "كريب", "n": "كريب برجر", "a": "", "p": 149, "s": null}, {"c": "كريب", "n": "كريب مولوتوف", "a": "", "p": 179, "s": null}, {"c": "كريب", "n": "كريب ميكس لحوم", "a": "", "p": 169, "s": null}, {"c": "سويت كريب", "n": "كريب نوتيلا", "a": "", "p": 119, "s": null}, {"c": "سويت كريب", "n": "كريب نوتيلا أوريو", "a": "", "p": 129, "s": null}, {"c": "سويت كريب", "n": "كريب شوكلت", "a": "", "p": 69, "s": null}, {"c": "سويت كريب", "n": "كريب شوكلت أوريو", "a": "", "p": 79, "s": null}];
+let TAB='o',FIL='new',ORD=[],M={ov:{},add:[]},STAFF=[],ATT=[],SND=false,lastNew=-1,ERR='',ac;
+function tab(t){TAB=t;['o','m','s'].forEach(x=>document.getElementById('t_'+x).className=x==t?'on':'');draw();if(t!='o')loadAux()}
+function togSnd(){SND=!SND;document.getElementById('snd').textContent=SND?'🔔 صوت':'🔕 صوت';if(SND){beep()}}
+function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach(d=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.2,ac.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d+.2);o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.22)});navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+async function loadOrders(){try{const r=await GQ('action=list&key='+encodeURIComponent(K));if(!r.ok){ERR='خطأ: '+(r.error||'');return}ERR='';ORD=r.orders||[];const n=ORD.filter(o=>o.status=='new').length;if(lastNew>=0&&n>lastNew){beep();document.title='🔴 طلب جديد!'}else if(n==0)document.title='لوحة مانشيز';lastNew=n}catch(e){ERR='تعذّر الاتصال بالسيرفر، هنعيد المحاولة...'}}
+async function loadAux(){try{const [m,s,a]=await Promise.all([GQ('action=menu'),GQ('action=staff&key='+encodeURIComponent(K)),GQ('action=att&key='+encodeURIComponent(K))]);if(m.ok)M=m.menu;if(s.ok)STAFF=s.staff;if(a.ok)ATT=a.att;ERR=''}catch(e){ERR='تعذّر التحميل'}draw()}
+async function refresh(){await loadOrders();if(TAB!='o')await loadAux();draw()}
+function oSt(o){return o.status}
+function ordersView(){
+ const today=new Date().toDateString();
+ const cnt=f=>ORD.filter(f).length;
+ const F={new:o=>o.status=='new',wip:o=>['preparing','ready','out','hall'].includes(o.status),done:o=>o.status=='done'&&new Date(o.time).toDateString()==today,hist:o=>true};
+ const names={new:'🔴 جديد',wip:'🟠 شغّال',done:'🟢 خلصت النهاردة',hist:'🗂️ السجل'};
+ let h='<div class="stats"><div class="stat"><b>'+cnt(F.new)+'</b><span>جديد</span></div><div class="stat"><b>'+cnt(F.wip)+'</b><span>شغّال</span></div><div class="stat"><b>'+cnt(F.done)+'</b><span>خلصت اليوم</span></div><div class="stat"><b>'+ORD.filter(o=>new Date(o.time).toDateString()==today&&o.status!='cancelled').reduce((a,o)=>a+(+o.total||0),0).toFixed(0)+'</b><span>إجمالي اليوم</span></div></div>';
+ h+='<div class="tabs">'+Object.keys(names).map(k=>'<button class="'+(FIL==k?'on':'')+'" onclick="FIL=\''+k+'\';draw()">'+names[k]+'</button>').join('')+'</div>';
+ const L=ORD.filter(F[FIL]);
+ h+=L.map(o=>card(o)).join('')||'<div class="msg">مفيش طلبات هنا</div>';return h}
+function items(t){try{return JSON.parse(t).map(i=>i.q+'× '+i.n+(i.o?' ('+i.o+')':'')).join('\n')}catch(e){return t}}
+function card(o){const s=o.status,t0=T(o.time),rd=T(o.ready);
+ let tm='';if(s=='cancelled')tm='';else if(rd&&t0)tm='<span class="tm fin">⏱ جهز في '+mm(rd-t0)+'</span>';else if(t0&&s!='done')tm='<span class="tm run" data-t="'+t0.getTime()+'">⏱ '+mm(Date.now()-t0)+'</span>';
+ const who=o.who?(' · '+esc(o.who)):'';
+ let a='';const id=esc(o.id);
+ if(s=='new')a='<button class="b1" onclick="setS(\''+id+'\',\'preparing\')">👨‍🍳 ابدأ التحضير</button>';
+ if(s=='preparing')a='<button class="b2" onclick="setS(\''+id+'\',\'ready\')">✅ جهز</button>';
+ if(s=='ready')a='<select id="w_'+id+'" style="flex:1">'+(STAFF.length?STAFF.map(x=>'<option>'+esc(x)+'</option>').join(''):'<option value="">(ضيف موظفين)</option>')+'</select><button class="b3" onclick="dlv(\''+id+'\')">🛵 دليفري</button><button class="b4" onclick="setS(\''+id+'\',\'hall\')">🍽️ صالة</button>';
+ if(s=='out'||s=='hall')a='<button class="b2" onclick="setS(\''+id+'\',\'done\')">✔️ تم التسليم</button>';
+ if(s!='done'&&s!='cancelled')a+='<button class="b5" onclick="if(confirm(\'إلغاء الطلب؟\'))setS(\''+id+'\',\'cancelled\')">إلغاء</button>';
+ return '<div class="o '+s+'"><div class="r"><span class="id">'+id+'</span><span>'+tm+' <span class="st">'+esc(SL[s]||s)+who+'</span></span></div><div class="r" style="margin-top:6px"><b>'+esc(o.name)+'</b><a href="tel:'+esc(o.phone)+'">'+esc(o.phone)+'</a></div><div>'+esc(o.address)+'</div><pre>'+esc(items(o.items))+'</pre>'+(o.notes?'<div>📝 '+esc(o.notes)+'</div>':'')+'<div class="r"><span>الإجمالي: <b style="color:var(--a)">'+esc(o.total)+'</b> ج.م · '+esc(o.how)+'</span><small style="opacity:.6">'+dt(o.time)+'</small></div><div class="acts">'+a+'</div></div>'}
+async function setS(id,s,who){try{await GQ('action=status&key='+encodeURIComponent(K)+'&id='+encodeURIComponent(id)+'&status='+s+(who?'&who='+encodeURIComponent(who):''))}catch(e){alert('فشل التحديث')}await loadOrders();draw()}
+function dlv(id){const w=document.getElementById('w_'+id).value;if(!w){alert('اختار موظف الدليفري (من تبويب الموظفين)');return}setS(id,'out',w)}
+function menuView(){
+ const cats=[...new Set(BASE.map(b=>b.c))];
+ let h='<div class="box"><b>➕ صنف جديد</b><div class="row"><select id="nc">'+cats.map(c=>'<option>'+esc(c)+'</option>').join('')+'</select></div><div class="row"><input type="text" id="nn" placeholder="الاسم"><input type="number" id="np" placeholder="السعر" style="max-width:100px"></div><div class="row"><input type="text" id="nd" placeholder="وصف (اختياري)"></div><div class="row"><input type="text" id="nf" placeholder="رابط صورة (اختياري)"><button class="b1" style="color:#fff" onclick="addItem()">إضافة</button></div></div>';
+ if(M.add.length)h+='<h3>الأصناف اللي اتضافت</h3>'+M.add.map((a,i)=>'<div class="it"><div class="r"><b>'+esc(a.name)+'</b><small>'+esc(a.cat)+'</small></div><div class="row"><input type="number" value="'+esc(a.price)+'" onchange="M.add['+i+'].price=this.value;dirty()"><button class="tg '+(a.so?'on':'')+'" onclick="M.add['+i+'].so=!M.add['+i+'].so;dirty();draw()">سولد أوت</button><button class="tg b5" onclick="M.add.splice('+i+',1);dirty();draw()">حذف</button></div></div>').join('');
+ h+='<div class="box"><input type="text" placeholder="🔎 ابحث في المنيو" oninput="MQ=this.value;draw(true)" value="'+esc(window.MQ||'')+'" style="width:100%"></div>';
+ const q=(window.MQ||'').toLowerCase();let last='';
+ BASE.forEach((b,i)=>{if(q&&!(b.n+' '+b.a).toLowerCase().includes(q))return;if(b.c!=last){h+='<h3>'+esc(b.c)+'</h3>';last=b.c}
+  const o=M.ov[b.n]||{};h+='<div class="it"><div class="r"><b>'+esc(b.n)+'</b><small>'+esc(b.a)+'</small></div><div class="row">'+(b.s?b.s.map((s,k)=>'<input type="number" step="0.01" title="'+esc(s.n)+'" placeholder="'+esc(s.n)+' '+s.p+'" value="'+(o.prices&&o.prices[k]!==''&&o.prices[k]!=null?esc(o.prices[k]):'')+'" onchange="ovp('+i+','+k+',this.value)" style="max-width:100px">').join(''):'<input type="number" step="0.01" placeholder="'+(b.p==null?'السعر':b.p)+'" value="'+(o.price!=null&&o.price!==''?esc(o.price):'')+'" onchange="ov('+i+',\'price\',this.value)" style="max-width:110px">')+'<button class="tg '+(o.so?'on':'')+'" onclick="ov('+i+',\'so\',!('+!!o.so+'))">سولد أوت</button><button class="tg '+(o.hide?'on2':'')+'" onclick="ov('+i+',\'hide\',!('+!!o.hide+'))">'+(o.hide?'مخفي':'إخفاء')+'</button></div></div>'});
+ return h+'<button class="sv" onclick="saveMenu()" id="svb">💾 حفظ المنيو للزباين</button>'}
+function ovp(i,k,v){const n=BASE[i].n;M.ov[n]=M.ov[n]||{};M.ov[n].prices=M.ov[n].prices||[];M.ov[n].prices[k]=v;dirty();draw(true)}
+function ov(i,k,v){const n=BASE[i].n;M.ov[n]=M.ov[n]||{};M.ov[n][k]=v;dirty();draw(true)}
+function dirty(){const b=document.getElementById('svb');if(b)b.textContent='💾 حفظ التعديلات'}
+function addItem(){const n=nn.value.trim(),p=np.value;if(!n||p===''){alert('اكتب الاسم والسعر');return}M.add.push({cat:nc.value,name:n,price:p,desc:nd.value.trim(),photo:nf.value.trim(),so:false});draw()}
+async function saveMenu(){const b=document.getElementById('svb');b.textContent='جاري الحفظ...';try{const r=await POSTJ({op:'menusave',key:K,menu:M});b.textContent=r.ok?'✅ اتحفظ (الموقع بيتحدّث)':'❌ فشل: '+(r.error||'')}catch(e){b.textContent='❌ فشل الحفظ، جرّب تاني'}}
+function staffStat(n){const r=ATT.find(a=>a.staff==n);return r?AT[r.type]+' · '+hm(r.time):'—'}
+function staffView(){
+ let h='<div class="box"><b>👥 الموظفين</b><div class="row"><input type="text" id="sn" placeholder="اسم موظف جديد"><button class="b1" style="color:#fff" onclick="addStaff()">إضافة</button></div></div>';
+ h+=STAFF.map((s,i)=>'<div class="it"><div class="r"><b>'+esc(s)+'</b><span class="st">'+staffStat(s)+'</span></div><div class="acts"><button class="b4" onclick="clk('+i+',\'in\')">حضور</button><button class="b4" onclick="clk('+i+',\'out\')">انصراف</button><button class="b5" onclick="if(confirm(\'حذف؟\'))delStaff('+i+')" style="flex:0 0 60px">حذف</button></div></div>').join('')||'<div class="msg">ضيف أول موظف</div>';
+ h+='<div class="box"><b>🔗 رابط شاشة الموظفين</b><div style="font-size:12px;word-break:break-all;margin-top:6px"><a href="munchies-staff.html#4a8d92bdbd5e88d3">munchies-staff.html#4a8d92bdbd5e88d3</a></div></div>';
+ h+='<h3>السجل</h3>'+(ATT.slice(0,60).map(a=>'<div class="it r"><b>'+esc(a.staff)+'</b><span>'+AT[a.type]+'</span><small>'+dt(a.time)+'</small></div>').join('')||'<div class="msg">مفيش سجل</div>');return h}
+async function addStaff(){const n=sn.value.trim();if(!n)return;STAFF.push(n);await POSTJ({op:'staffsave',key:K,staff:STAFF});draw()}
+async function delStaff(i){STAFF.splice(i,1);await POSTJ({op:'staffsave',key:K,staff:STAFF});draw()}
+async function clk(i,t){await POSTJ({op:'clock',key:K,staff:STAFF[i],type:t});await loadAux()}
+function draw(keep){const v=document.getElementById('v');if(!K){v.innerHTML='<div class="msg err">افتح الرابط الكامل (فيه المفتاح بعد #)</div>';return}
+ if(keep&&TAB=='m'&&document.activeElement&&document.activeElement.tagName=='INPUT'&&document.activeElement.type=='text'&&document.activeElement.placeholder.includes('ابحث')){const y=scrollY;v.innerHTML=(ERR?'<div class="msg err">'+ERR+'</div>':'')+menuView();const e=v.querySelector('input[placeholder*="ابحث"]');e.focus();e.setSelectionRange(e.value.length,e.value.length);scrollTo(0,y);return}
+ const y=scrollY;v.innerHTML=(ERR?'<div class="msg err">'+ERR+'</div>':'')+(TAB=='o'?ordersView():TAB=='m'?menuView():staffView());scrollTo(0,y)}
+setInterval(()=>{document.querySelectorAll('.tm.run').forEach(e=>e.textContent='⏱ '+mm(Date.now()-(+e.dataset.t)))},1000);
+document.getElementById('v').innerHTML='<div class="msg">جاري التحميل...</div>';
+loadOrders().then(draw);setInterval(async()=>{if(document.activeElement&&['INPUT','SELECT'].includes(document.activeElement.tagName))return;await loadOrders();if(TAB=='o')draw()},10000);
+</script></body></html>
