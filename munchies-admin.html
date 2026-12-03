@@ -1,0 +1,17 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>إدارة الطلبات - مانشيز (تجريبي)</title>
+<style>body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:#1b1030;color:#fff;padding:14px}h1{font-size:20px;margin:0 0 4px}.s{color:#bbb;font-size:12px;margin-bottom:12px}
+.o{background:#2a1c47;border-radius:14px;padding:12px;margin:10px 0}.o b{color:#ff8a00}.r{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+select,button{font:inherit;padding:8px;border-radius:10px;border:0}button{background:#ff8a00;color:#fff;font-weight:700}.st{font-size:12px;padding:3px 8px;border-radius:99px;background:#444}
+pre{white-space:pre-wrap;margin:6px 0;font:inherit;color:#ddd}a{color:#ffb35c}</style></head><body>
+<h1>📋 طلبات مانشيز <span class="st" id="n">0</span></h1><div class="s">صفحة إدارة تجريبية، مفيش مدفوعات حقيقية. <button onclick="load()">تحديث</button></div><div id="l">جاري التحميل...</div>
+<script>
+const API="https://script.google.com/macros/s/AKfycbxttGH4_dN1xg2fi83OJflvKG9CydrP4BgTg7VjjOJ-Kda8ScC9iYdhtRM_bhfdKQrDMQ/exec",K=decodeURIComponent(location.hash.slice(1)),SL={new:'جديد',preparing:'بيتحضّر',out:'في الطريق',done:'اتسلّم',cancelled:'ملغي'};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fi(t){try{return JSON.parse(t).map(i=>i.q+'× '+i.n+(i.p?' ('+i.p+')':'')).join('\n')}catch(e){return t}}
+async function load(){const l=document.getElementById('l');if(!K){l.textContent='افتح الرابط الكامل (فيه المفتاح بعد #)';return}
+try{const r=await(await fetch(API+'?action=list&key='+encodeURIComponent(K))).json();if(!r.ok){l.textContent='خطأ: '+(r.error||'');return}
+const o=(r.orders||r.rows||[]).slice().reverse();document.getElementById('n').textContent=o.length;
+l.innerHTML=o.map(x=>'<div class="o"><div class="r"><b>'+esc(x.id)+'</b><span class="st">'+esc(SL[x.status]||x.status)+'</span></div><div>'+esc(x.name)+' · <a href="tel:'+esc(x.phone)+'">'+esc(x.phone)+'</a></div><div>'+esc(x.address)+'</div><pre>'+esc(fi(x.items))+'</pre><div class="r"><span>الإجمالي: <b>'+esc(x.total)+'</b> ج.م · '+esc(x.how)+'</span><span style="color:#999;font-size:11px">'+esc(new Date(x.time).toLocaleString('ar-EG'))+'</span></div>'+(x.notes?'<div>📝 '+esc(x.notes)+'</div>':'')+'<div style="margin-top:8px"><select onchange="setS(\''+esc(x.id)+'\',this.value)">'+Object.keys(SL).map(k=>'<option value="'+k+'"'+(k==x.status?' selected':'')+'>'+SL[k]+'</option>').join('')+'</select></div></div>').join('')||'مفيش طلبات لسه'}catch(e){l.textContent='تعذّر التحميل'}}
+async function setS(id,s){await fetch(API+'?action=status&key='+encodeURIComponent(K)+'&id='+encodeURIComponent(id)+'&status='+s);load()}
+load();setInterval(load,20000)
+</script></body></html>
